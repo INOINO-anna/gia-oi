@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giá Ơi</title>
+<link rel="icon" type="image/png" href="logo-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1E40AF">
+<meta name="description" content="Giá Ơi — Mua đúng món - Chọn đúng giá. Đưa bảng giá từ nhiều nơi vào, tìm món cần mua và xem nơi nào rẻ nhất.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giá Ơi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root {
+  --dark: #1E40AF;
+  --mid: #3B82F6;
+  --light: #DBEAFE;
+  --xlight: #EFF6FF;
+  --green: #15803D;
+  --green-bg: #DCFCE7;
+  --red: #DC2626;
+  --red-bg: #FEE2E2;
+  --text: #0F172A;
+  --muted: #64748B;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #fff; color: var(--text);
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.top {
+  padding: 22px max(16px, calc((100% - 1000px) / 2 + 16px));
+  background: linear-gradient(120deg, #1E3A8A 0%, var(--dark) 45%, var(--mid) 100%);
+  box-shadow: 0 4px 18px rgba(30, 64, 175, .25);
+}
+.top h1 { color: #fff; font-size: 32px; letter-spacing: .3px; }
+.top .sub { color: var(--light); font-size: 16px; }
+h1 { color: var(--dark); margin: 0; font-size: 30px; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+main { max-width: 1000px; margin: 0 auto; padding: 14px 16px 40px; }
+.card { border: 1px solid var(--light); border-radius: 14px; padding: 18px; margin: 16px 0; }
+h2 { color: var(--dark); margin: 0 0 14px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+h3 { color: var(--dark); margin: 0 0 10px; font-size: 18px; }
+.num { background: var(--dark); color: #fff; border-radius: 50%; width: 32px; height: 32px; display: inline-grid; place-items: center; font-size: 17px; flex: none; }
+.muted { color: var(--muted); font-size: 15px; margin: 8px 0; }
+.lbl { display: block; font-weight: 600; margin-bottom: 6px; }
+
+/* Ô kéo thả */
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  background: var(--light); border: 2px dashed var(--mid); border-radius: 12px;
+  padding: 26px 14px; cursor: pointer; transition: background .15s;
+}
+.drop:hover, .drop:focus, .drop.over { background: #BFDBFE; outline: none; }
+.drop input { display: none; }
+.drop-icon { font-size: 30px; color: var(--mid); line-height: 1; }
+.drop strong { color: var(--dark); font-size: 19px; }
+.drop span:last-child { color: #334155; font-size: 15px; }
+
+.links { margin-top: 16px; }
+textarea, input[type=text], input[type=search], input:not([type]) {
+  width: 100%; font: inherit; color: inherit; padding: 10px 12px;
+  border: 1.5px solid var(--mid); border-radius: 10px; background: #fff;
+}
+textarea:focus, input:focus { outline: 3px solid var(--light); }
+.links .btn { margin-top: 8px; }
+
+/* Nút */
+.btn {
+  font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px;
+  padding: 11px 18px; min-height: 46px; border: 2px solid transparent;
+}
+.btn:disabled { opacity: .55; cursor: wait; }
+.btn-primary { background: var(--dark); color: #fff; }
+.btn-primary:hover { background: #1E3A8A; }
+.btn-outline { background: #fff; color: var(--dark); border-color: var(--mid); }
+.btn-outline:hover { background: var(--xlight); }
+.btn-ghost { background: none; color: var(--mid); padding: 8px 10px; min-height: 40px; }
+.btn-ghost:hover { text-decoration: underline; }
+.danger-text { color: var(--red); }
+.btn-big { font-size: 19px; padding: 14px 22px; min-height: 56px; flex: 1; }
+.actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.actions.small { margin-top: 6px; justify-content: space-between; }
+.row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+.icon-btn {
+  border: none; background: none; cursor: pointer; font-size: 20px; color: var(--muted);
+  width: 44px; height: 44px; border-radius: 8px; flex: none;
+}
+.icon-btn:hover { background: var(--red-bg); color: var(--red); }
+
+/* Danh sách nguồn */
+.sources { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.src {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 6px 10px; align-items: center;
+  border: 1px solid var(--light); border-radius: 10px; padding: 10px 6px 10px 12px;
+}
+.src:nth-child(even) { background: var(--xlight); }
+.src-name { font-size: 14px; color: var(--muted); word-break: break-all; grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.src-name a { color: var(--mid); }
+.src-kind { color: var(--mid); font-weight: 700; }
+.src input { padding: 8px 10px; }
+.status { font-size: 14px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.st-cho { background: #F1F5F9; color: #475569; }
+.st-dang { background: var(--light); color: var(--dark); }
+.st-xong { background: var(--green-bg); color: var(--green); }
+.st-loi { background: var(--red-bg); color: var(--red); }
+.src-err { grid-column: 1 / -1; color: var(--red); font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.src-err .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+
+/* Nhập tay */
+.manual { margin-top: 16px; padding: 14px; background: var(--xlight); border-radius: 12px; border: 1px solid var(--light); }
+.mrow { display: grid; grid-template-columns: 2fr 1fr 1.2fr auto; gap: 8px; margin-bottom: 8px; }
+
+/* Bảng */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--light); margin-top: 8px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 16px; }
+.tbl th { background: var(--light); color: var(--dark); text-align: left; padding: 10px; white-space: nowrap; position: sticky; top: 0; }
+.tbl td { padding: 8px 10px; border-top: 1px solid var(--light); vertical-align: middle; }
+.tbl tbody tr:nth-child(even) td { background: var(--xlight); }
+.result td.price { text-align: right; white-space: nowrap; }
+.result th.price { text-align: right; }
+.result td.prod { font-weight: 600; min-width: 180px; }
+.result tbody tr td.cheap { background: var(--green-bg); color: var(--green); font-weight: 700; }
+.diff { display: block; font-size: 13px; color: var(--red); font-weight: 500; }
+.cheap .tag { display: block; font-size: 12px; font-weight: 600; }
+.none { color: #CBD5E1; }
+.result-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.result-bar input { flex: 1; min-width: 200px; }
+.legend { font-size: 14px; color: var(--muted); }
+.legend .diff { display: inline; }
+.cheap-dot { display: inline-block; width: 14px; height: 14px; background: var(--green-bg); border: 2px solid var(--green); border-radius: 4px; vertical-align: -2px; }
+
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .card { padding: 14px; }
+  .mrow { grid-template-columns: 1fr 1fr auto; }
+  .mrow input:first-child { grid-column: 1 / -1; }
+  .src { grid-template-columns: 1fr auto auto; }
+}
+
+
+.notice { background: var(--xlight); border: 1px solid var(--mid); color: var(--dark); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; }
+
+/* Tìm thuốc */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.del-col { width: 48px; padding-left: 0 !important; padding-right: 4px !important; }
+.res-title { margin: 20px 0 6px; font-size: 18px; }
+.res-title .muted { font-weight: 400; font-size: 15px; }
+.result tr.grp td { border-top: 2px solid var(--light); }
+.result td.prod { min-width: 0; font-weight: 600; }
+#search { margin-bottom: 4px; }
+@media (max-width: 600px) {
+}
+.result { table-layout: fixed; }
+.result th:nth-child(1) { width: 48%; }
+.result th:nth-child(2) { width: 22%; }
+.result td { overflow-wrap: anywhere; }
+
+/* Ô tìm có biểu tượng kính lúp */
+.searchbox { position: relative; flex: 1; min-width: 200px; }
+.searchbox input { padding-left: 48px; min-height: 50px; font-size: 18px; }
+.search-icon { position: absolute; left: 14px; top: 50%; width: 24px; height: 24px; transform: translateY(-50%); color: var(--mid); pointer-events: none; }
+#results:empty { display: none; }
+
+.spec { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.actions.end { justify-content: flex-end; }
+
+/* Logo Giá Ơi ở đầu trang */
+.top { display: flex; align-items: center; gap: 14px; }
+.top .logo { width: 64px; height: 64px; border-radius: 16px; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 6px 16px rgba(0,0,0,.25); }
+
+/* ===== Giao diện Giá Ơi: nền, thẻ nổi, màu nhấn ===== */
+body {
+  background: #EEF3FC;
+  background-image: radial-gradient(circle at 100% 0, rgba(59,130,246,.10), transparent 40%),
+                    radial-gradient(circle at 0 100%, rgba(30,64,175,.07), transparent 45%);
+  min-height: 100vh;
+}
+
+/* Dải đầu trang: cao hơn, có hình tròn trang trí, thẻ bên dưới chồng lên */
+.top { position: relative; overflow: hidden; padding-top: 30px; padding-bottom: 70px; box-shadow: none; }
+.top::before, .top::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.top::before { width: 340px; height: 340px; right: -90px; top: -160px; background: rgba(255,255,255,.10); }
+.top::after { width: 200px; height: 200px; right: 160px; bottom: -130px; background: rgba(255,255,255,.07); }
+.top > * { position: relative; z-index: 1; }
+.top h1 { font-size: 34px; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.top .sub { color: #E0EAFF; font-weight: 500; }
+.top .logo { width: 72px; height: 72px; border-radius: 18px; }
+main { margin-top: -52px; position: relative; z-index: 2; padding-top: 0; }
+
+/* Thẻ trắng nổi, có vạch màu trên đầu */
+.card {
+  background: #fff; border: none; border-radius: 20px; padding: 22px;
+  box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 12px 32px rgba(30,64,175,.10);
+  position: relative; overflow: hidden; margin: 0 0 20px;
+}
+.card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; }
+.card-input::before, .card-search::before { background: linear-gradient(90deg, var(--dark), var(--mid)); }
+h2 { font-size: 23px; font-weight: 800; color: #1E3A8A; }
+.num {
+  width: 38px; height: 38px; border-radius: 12px; font-weight: 800;
+  background: linear-gradient(135deg, var(--dark), var(--mid));
+  box-shadow: 0 4px 10px rgba(30,64,175,.30);
+}
+
+/* Ô kéo thả */
+.drop {
+  background: linear-gradient(135deg, #F5F9FF, #E3EDFF); border: 2px dashed #93B4F5;
+  border-radius: 16px; padding: 30px 16px; gap: 6px;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.drop:hover, .drop:focus, .drop.over { background: linear-gradient(135deg, #EAF2FF, #D4E3FF); border-color: var(--mid); transform: translateY(-1px); }
+.drop-icon {
+  width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px;
+  background: linear-gradient(135deg, var(--dark), var(--mid)); color: #fff;
+  box-shadow: 0 8px 18px rgba(30,64,175,.30);
+}
+.drop-icon svg { width: 28px; height: 28px; }
+.drop strong { font-size: 20px; font-weight: 800; }
+.drop span:last-child { color: var(--muted); }
+
+/* Nút */
+.btn { border-radius: 12px; transition: transform .15s, box-shadow .15s, background .15s; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--dark), var(--mid)); color: #fff;
+  box-shadow: 0 6px 16px rgba(30,64,175,.28);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #1E3A8A, var(--dark)); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30,64,175,.34); }
+.btn-primary:active { transform: translateY(0); }
+.card-search .btn-primary { padding-left: 26px; padding-right: 26px; }
+
+/* Danh sách file đã thêm */
+.src { background: #fff !important; border: 1px solid #E2E8F0; border-radius: 14px; padding: 12px 8px 12px 14px; box-shadow: 0 2px 6px rgba(15,23,42,.04); }
+.src-name { color: #334155; font-weight: 600; }
+.src-name span:not(.src-kind) { color: var(--muted); font-weight: 400; }
+.src-kind { font-size: 11px; font-weight: 800; color: #fff; padding: 3px 7px; border-radius: 6px; letter-spacing: .3px; }
+.ft-pdf { background: #DC2626; } .ft-xls { background: #16A34A; } .ft-doc { background: #2563EB; }
+.ft-txt { background: #64748B; } .ft-web { background: #7C3AED; }
+
+/* Ô tìm */
+.searchbox input { border: 2px solid #CBD5E1; border-radius: 14px; background: #F8FAFC; min-height: 54px; }
+.searchbox input:focus { border-color: var(--mid); background: #fff; outline: 4px solid var(--light); }
+.search-icon { color: var(--mid); }
+.result-bar .btn { min-height: 54px; }
+
+/* Kết quả */
+.res-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 22px 0 10px; }
+.res-head .res-title { margin: 0; font-size: 20px; font-weight: 800; color: #1E3A8A; }
+.res-count { font-size: 14px; font-weight: 600; color: var(--dark); background: var(--light); padding: 3px 10px; border-radius: 99px; }
+.res-count.res-none { color: var(--red); background: var(--red-bg); }
+.res-best {
+  font-size: 14px; font-weight: 600; color: #fff; padding: 4px 12px; border-radius: 99px;
+  background: linear-gradient(135deg, #15803D, #22C55E); box-shadow: 0 3px 8px rgba(21,128,61,.25);
+}
+.table-wrap { border: none; border-radius: 14px; box-shadow: 0 0 0 1px #E2E8F0, 0 4px 14px rgba(15,23,42,.05); }
+.tbl th { background: #1E3A8A; color: #fff; font-weight: 700; padding: 12px 10px; }
+.tbl td { padding: 11px 10px; border-top: 1px solid #EEF2F7; }
+.tbl tbody tr:nth-child(even) td { background: #F8FAFC; }
+.tbl tbody tr:hover td { background: #EFF6FF; }
+.result tbody tr td.cheap { background: var(--green-bg); box-shadow: inset 4px 0 0 #16A34A; font-size: 17px; }
+.cheap .tag { display: table; margin: 3px 0 0 auto; background: #16A34A; color: #fff; padding: 1px 8px; border-radius: 99px; font-size: 11px; }
+.legend { margin-top: 14px; }
+
+@media (max-width: 600px) {
+  .top { padding-top: 24px; padding-bottom: 64px; }
+  .top h1 { font-size: 30px; }
+  .top .logo { width: 64px; height: 64px; }
+  .card { padding: 18px 16px; border-radius: 18px; }
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="logo-128.png" alt="" width="64" height="64">
+  <div>
+    <h1>Giá Ơi</h1>
+    <p class="sub">Mua đúng món - Chọn đúng giá</p>
+  </div>
+</header>
+
+<main>
+  <!-- 1. NHẬP DỮ LIỆU -->
+  <section class="card card-input">
+    <h2><span class="num">1</span> Nhập dữ liệu</h2>
+
+    <label id="drop" class="drop" tabindex="0">
+      <input id="fileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.txt">
+      <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V5m0 0-4.5 4.5M12 5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+      <strong>Kéo thả file vào đây</strong>
+      <span>hoặc bấm để chọn — PDF, Word, Excel, CSV (chọn được nhiều file)</span>
+    </label>
+
+    <ul id="sources" class="sources"></ul>
+
+    <div class="actions">
+      <button id="readAll" class="btn btn-primary btn-big">Đọc tất cả</button>
+    </div>
+    <div class="actions small end">
+      <button id="clearAll" class="btn btn-ghost danger-text">Xóa hết</button>
+    </div>
+  </section>
+
+  <!-- 2. TÌM THUỐC -->
+  <section class="card card-search">
+    <h2><span class="num">2</span> Tìm thuốc</h2>
+    <div class="result-bar">
+      <div class="searchbox">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <input id="search" type="search" aria-label="Tìm tên thuốc (nhiều thuốc thì cách nhau bằng dấu phẩy)" autocomplete="off" enterkeyhint="search">
+      </div>
+      <button id="searchBtn" class="btn btn-primary">Tìm</button>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+
+<script>
+window.STANDALONE = true;
+</script>
+<script>
+// Dùng chung cho máy chủ và trình duyệt: đọc giá kiểu Việt Nam, so khớp tên sản phẩm.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Shared = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+// ---------- Giá ----------
+// Trả về số tiền (VND) hoặc null. Hiểu: "1.250.000đ", "1,250,000 VND", "1,25tr",
+// "1.25 triệu", "125k", "125 nghìn", "2 tỷ", "12.5$" (giữ nguyên số).
+function parsePrice(input) {
+  if (input === null || input === undefined) return null;
+  if (typeof input === 'number') return isFinite(input) && input > 0 ? Math.round(input) : null;
+  let s = String(input).toLowerCase().trim();
+  if (!s) return null;
+  s = s.replace(/\s+/g, ' ');
+  // Kiểu nói tắt: "3tr5" = 3,5 triệu, "1tỷ2" = 1,2 tỷ, "1k5" = 1.500
+  const short = s.match(/(\d+)\s*(tỷ|tỉ|triệu|tr|k)\s*(\d{1,3})(?!\d)/i);
+  if (short) {
+    const m2 = /^k$/i.test(short[2]) ? 1e3 : /^t[ỷỉ]$/i.test(short[2]) ? 1e9 : 1e6;
+    return Math.round((parseInt(short[1], 10) + parseFloat('0.' + short[3])) * m2);
+  }
+  const m = s.match(/(\d[\d.,\s]*\d|\d)\s*(tỷ|ty|tỉ|triệu|trieu|tr|m|nghìn|nghin|ngàn|ngan|k|vnđ|vnd|đồng|dong|đ|d|₫)?(?![\p{L}])/iu);
+  if (!m) return null;
+  let num = m[1].replace(/\s/g, '');
+  const unit = (m[2] || '').toLowerCase();
+  let mult = 1;
+  if (/^(tỷ|ty|tỉ)$/.test(unit)) mult = 1e9;
+  else if (/^(triệu|trieu|tr|m)$/.test(unit)) mult = 1e6;
+  else if (/^(nghìn|nghin|ngàn|ngan|k)$/.test(unit)) mult = 1e3;
+
+  let value;
+  if (mult > 1) {
+    // "1,25tr" / "1.25tr" -> dấu cuối cùng là phần thập phân nếu sau nó có 1-2 chữ số
+    const last = Math.max(num.lastIndexOf(','), num.lastIndexOf('.'));
+    if (last >= 0 && num.length - last - 1 <= 2) {
+      value = parseFloat(num.slice(0, last).replace(/[.,]/g, '') + '.' + num.slice(last + 1));
+    } else {
+      value = parseFloat(num.replace(/[.,]/g, ''));
+    }
+  } else {
+    // Giá thường: "1.250.000" / "1,250,000" -> bỏ dấu phân cách nghìn.
+    // "1250000.00" / "1.250.000,50" / "12.5" -> phần sau dấu cuối (1-2 chữ số) là số lẻ.
+    const dec = num.match(/^(.*\d)[.,](\d{1,2})$/);
+    value = dec ? parseFloat(dec[1].replace(/[.,]/g, '') + '.' + dec[2]) : parseFloat(num.replace(/[.,]/g, ''));
+  }
+  if (!isFinite(value) || value <= 0) return null;
+  return Math.round(value * mult);
+}
+
+// ---------- So khớp tên ----------
+function normalizeName(s) {
+  return String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/\blit\b/g, 'l')
+    .replace(/([a-z0-9])-(?=[a-z0-9])/g, '$1')
+    .replace(/(\d)\s+(l|ml|mg|mcg|ui|iu|kg|g|cm|mm|m|inch|w|gb|tb|mah)\b/g, '$1$2')
+    .replace(/[^a-z0-9.]+/g, ' ')
+    .replace(/(^|\s)\.|\.(\s|$)/g, ' ')
+    .trim();
+}
+function bigrams(s) { const out = []; for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2)); return out; }
+function dice(a, b) {
+  if (a === b) return 1;
+  const A = bigrams(a), B = bigrams(b);
+  if (!A.length || !B.length) return 0;
+  const map = new Map(); A.forEach(x => map.set(x, (map.get(x) || 0) + 1));
+  let hit = 0; B.forEach(x => { const c = map.get(x); if (c) { hit++; map.set(x, c - 1); } });
+  return (2 * hit) / (A.length + B.length);
+}
+// Độ giống nhau 0..1 giữa hai tên sản phẩm
+function similarity(a, b) {
+  const ta = normalizeName(a).split(' ').filter(Boolean), tb = normalizeName(b).split(' ').filter(Boolean);
+  if (!ta.length || !tb.length) return 0;
+  const used = new Set(); let match = 0;
+  for (const x of ta) {
+    let best = -1, bestScore = 0;
+    tb.forEach((y, j) => {
+      if (used.has(j)) return;
+      const sc = x === y ? 1 : (x.length >= 4 && y.length >= 4 && !/\d/.test(x + y) ? dice(x, y) : 0);
+      if (sc > bestScore) { bestScore = sc; best = j; }
+    });
+    if (best >= 0 && bestScore >= 0.75) { used.add(best); match += bestScore; }
+  }
+  let score = (2 * match) / (ta.length + tb.length);
+  // Thông số khác nhau (1.8l vs 1.2l, 128gb vs 256gb) thì khó là cùng sản phẩm
+  const na = ta.filter(t => /\d/.test(t)), nb = tb.filter(t => /\d/.test(t));
+  if (na.length && nb.length) {
+    const inter = na.filter(t => nb.includes(t)).length;
+    if (!inter) score *= 0.4;
+    else if (inter < Math.min(na.length, nb.length)) score *= 0.75;
+  }
+  return score;
+}
+
+// ---------- Tách dòng: mỗi sản phẩm 1 dòng (Tên | Quy cách | Giá) ----------
+// Bản ghi trả về: { name, spec, price }  hoặc  { review: true, raw, reason, guesses: [{name, spec, price}] }
+// "review" = dòng không tách chắc chắn được -> đưa vào mục "Cần kiểm tra", không dùng để tìm kiếm.
+
+const PRICE_RE = /(?<![\p{L}\d/.,])(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*((?:tỷ|tỉ|triệu|tr|k)\d{1,3}|tỷ|tỉ|triệu|tr|nghìn|ngàn|k|vnđ|vnd|đồng|đ|₫)?(?![\p{L}\d])/giu;
+// Các con số dạng giá trong 1 dòng. strong = có đơn vị tiền hoặc dấu phân cách nghìn.
+function priceTokens(line) {
+  const out = [];
+  for (const m of String(line).matchAll(PRICE_RE)) {
+    const hasUnit = !!m[2];
+    const hasSep = /[.,\s]\d{3}/.test(m[1]);
+    const value = parsePrice(m[0]);
+    if (!value) continue;
+    if (!hasUnit && !hasSep && value < 1000) continue; // STT, số lượng, hàm lượng...
+    out.push({ value, index: m.index, end: m.index + m[0].length, strong: hasUnit || hasSep });
+  }
+  return out;
+}
+function findPriceInText(line) { const t = priceTokens(line); return t.length ? t[t.length - 1] : null; }
+
+// Từ chỉ là nhãn giá / đơn vị tiền, không phải tên sản phẩm
+const LABEL_WORDS = new Set(['gia', 'ban', 'le', 'si', 'don', 'vnd', 'dong', 'd', 'khuyen', 'mai', 'km', 'giam', 'goc', 'niem', 'yet', 'moi', 'cu', 'sale', 'con', 'chi', 'tu', 'tien', 'thanh', 'chua', 'vat', 'gom', 'da', 'co', 'x']);
+const PACK_WORDS = 'hộp|hop|lọ|lo|chai|tuýp|tuyp|tube|vỉ|vi|gói|goi|ống|ong|túi|tui|hũ|hu|thùng|thung|bịch|bich|lốc|loc|bình|binh|can|cái|cai|hộp\\/|h';
+// Quy cách đóng gói ở cuối tên: "(hộp 100 viên)", "Hộp 10 vỉ x 10 viên", "lọ 100 viên", "/hộp"
+const SPEC_RE = new RegExp(`[\\s,;\\-–]*[(\\[]?\\s*(?<![\\p{L}\\d])(?:${PACK_WORDS})\\s*[\\/:.]?\\s*\\d[^()\\[\\]]*[)\\]]?\\s*$`, 'iu');
+function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+
+function splitSpec(name) {
+  let n = String(name || '').replace(/\s+/g, ' ').trim(), spec = '';
+  const m = n.match(SPEC_RE);
+  if (m && m.index > 0) {
+    spec = m[0].replace(/^[\s,;\-–(\[]+|[)\]\s]+$/g, '').trim();
+    n = n.slice(0, m.index).trim();
+  }
+  return { name: n.replace(/[\s,;:\-–|]+$/, '').trim(), spec };
+}
+
+function cleanName(seg) {
+  return String(seg || '')
+    .replace(/^[\s:;,\-–—|/.…]+/, '')
+    .replace(/^\s*\d{1,3}\s*[.)\-:]\s*/, '')  // STT "1." "2)"
+    .replace(/^\s*\d{1,3}\s+(?=\p{L})/u, '')  // STT "1 Hapacol"
+    .replace(/[\s:;,\-–—|.…]+$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+// Đoạn chữ có phải là tên sản phẩm không (có ít nhất 1 từ thật, không chỉ là nhãn giá)
+function isNamed(seg) {
+  const words = fold(seg).split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some(w => /[a-z]/.test(w) && w.length >= 2 && !LABEL_WORDS.has(w));
+}
+// Phần chữ thừa sau giá cuối cùng có vô hại không ("/hộp", "VNĐ", "đã gồm VAT"...)
+function harmlessTail(tail) {
+  const t = String(tail || '').replace(/^\s*\/\s*/, '').trim();
+  if (!t) return true;
+  if (new RegExp(`^(?:${PACK_WORDS})\\b`, 'iu').test(t) && t.length < 25) return true;
+  return !isNamed(t);
+}
+const isHeaderText = (t) => NAME_HEAD.test(t) && PRICE_HEAD.test(t) && t.length < 60;
+
+// Tách 1 dòng chữ thành các sản phẩm. Trả về mảng bản ghi (có thể có 1 bản ghi review).
+function segmentLine(line, specHint) {
+  const raw = String(line || '').replace(/\t/g, '   ').replace(/\s+$/, '');
+  if (!raw.trim() || !/\p{L}/u.test(raw) || isHeaderText(raw)) return [];
+  const toks = priceTokens(raw);
+  if (!toks.length) return [];
+  const strong = toks.filter(t => t.strong);
+  let use = strong.length ? strong : toks;
+  const segOf = (list) => list.map((t, i) => raw.slice(i ? list[i - 1].end : 0, t.index));
+  let segs = segOf(use);
+  // Không có giá rõ ràng (chỉ là số trơn): số đứng trước 1 đoạn không có tên thì là một phần của tên
+  if (!strong.length && use.length > 1 && !segs.slice(1).every(isNamed)) { use = [use[use.length - 1]]; segs = segOf(use); }
+  const tail = raw.slice(use[use.length - 1].end);
+  const guesses = use.map((t, i) => Object.assign(splitSpec(cleanName(segs[i])), { price: t.value }));
+  if (specHint) guesses.forEach(g => { if (!g.spec) g.spec = String(specHint).trim(); });
+  const allNamed = segs.every(isNamed);
+  if (allNamed && harmlessTail(tail)) {
+    return guesses.filter(g => g.name).map(g => ({ name: g.name, spec: g.spec, price: g.price }));
+  }
+  const reason = !allNamed
+    ? (use.length > 1 ? 'Một dòng có nhiều giá nhưng không rõ giá nào của sản phẩm nào' : 'Không rõ tên sản phẩm')
+    : 'Dòng có thêm tên sản phẩm khác nhưng thiếu giá';
+  return [{ review: true, raw: raw.trim(), reason, guesses: guesses.map(g => ({ name: g.name, spec: g.spec, price: g.price })) }];
+}
+
+// ---------- Bảng ----------
+const NAME_HEAD = /(tên|ten|sản phẩm|san pham|mặt hàng|mat hang|hàng hóa|hàng hoá|hang hoa|product|item|name|mô tả|mo ta|diễn giải)/i;
+const PRICE_HEAD = /(giá|gia|đơn giá|don gia|price|thành tiền|thanh tien|cost)/i;
+const SPEC_HEAD = /(quy cách|quy cach|đóng gói|dong goi|đvt|dvt|đơn vị|don vi|packing|package|unit)/i;
+const cellText = (c) => (c === null || c === undefined ? '' : String(c));
+
+function rowsToItems(rows) {
+  rows = rows.map(r => (r || []).map(c => (c === null || c === undefined ? '' : c)));
+  // Tìm dòng tiêu đề trong 15 dòng đầu
+  let headerIdx = -1, nameCol = -1, priceCol = -1, specCol = -1;
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const r = rows[i].map(c => cellText(c).trim());
+    const p = r.findIndex(c => c && PRICE_HEAD.test(c) && !SPEC_HEAD.test(c) && c.length < 40);
+    const n = r.findIndex((c, j) => j !== p && c && NAME_HEAD.test(c) && c.length < 40);
+    if (p >= 0 && n >= 0) {
+      headerIdx = i; nameCol = n; priceCol = p;
+      specCol = r.findIndex((c, j) => j !== p && j !== n && c && SPEC_HEAD.test(c) && c.length < 40);
+      break;
+    }
+  }
+  const out = [];
+  if (headerIdx >= 0) {
+    for (const r of rows.slice(headerIdx + 1)) {
+      const nameCell = cellText(r[nameCol]).trim();
+      const specCell = specCol >= 0 ? cellText(r[specCol]).trim() : '';
+      const pc = r[priceCol];
+      if (!nameCell) continue;
+      const priceText = typeof pc === 'number' ? String(pc) : cellText(pc);
+      const priceCount = typeof pc === 'number' ? (pc > 0 ? 1 : 0) : priceTokens(priceText).length;
+      const nameLines = nameCell.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const nameHasPrice = priceTokens(nameCell).some(t => t.strong);
+      if (priceCount === 1 && nameLines.length === 1 && !nameHasPrice) {
+        const price = typeof pc === 'number' ? Math.round(pc) : priceTokens(priceText)[0].value;
+        const sp = splitSpec(nameCell);
+        if (sp.name) out.push({ name: sp.name, spec: specCell || sp.spec, price });
+        continue;
+      }
+      if (!priceCount && !nameHasPrice) continue; // dòng không có giá (tiêu đề nhóm, ghi chú)
+      // Ô tên có nhiều dòng, ô giá có đúng bấy nhiêu giá -> ghép theo thứ tự
+      const priceLines = priceText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (nameLines.length > 1 && priceLines.length === nameLines.length && !nameHasPrice
+        && priceLines.every(l => priceTokens(l).length === 1) && nameLines.every(isNamed)) {
+        nameLines.forEach((nl, k) => { const sp = splitSpec(nl); out.push({ name: sp.name, spec: specCell || sp.spec, price: priceTokens(priceLines[k])[0].value }); });
+        continue;
+      }
+      // Dòng bị dính: tách như một dòng chữ
+      out.push(...segmentLine(nameLines.join('   ') + '   ' + priceLines.join('   '), specCell));
+    }
+    if (out.length) return out;
+  }
+  // Không có tiêu đề: ghép các ô thành 1 dòng chữ rồi tách
+  for (const r of rows) {
+    const line = r.map(c => cellText(c).replace(/\r?\n/g, '   ').trim()).filter(Boolean).join('   ');
+    out.push(...segmentLine(line));
+  }
+  return out;
+}
+
+function textToItems(text) {
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) out.push(...segmentLine(line));
+  return out;
+}
+
+// Làm sạch 1 sản phẩm đã lưu từ bản cũ: tách quy cách, tách dòng dính 2 sản phẩm.
+function cleanStoredItem(it) {
+  const name = String(it.name || '').trim();
+  if (!name || !(it.price > 0)) return [];
+  if (!priceTokens(name).some(t => t.strong)) {
+    if (it.spec !== undefined) return [{ name, spec: it.spec, price: it.price }];
+    const sp = splitSpec(name);
+    return [{ name: sp.name || name, spec: sp.spec, price: it.price }];
+  }
+  const line = name + '   ' + Math.round(it.price).toLocaleString('de-DE') + 'đ';
+  const recs = segmentLine(line, it.spec);
+  return recs.length ? recs : [{ review: true, raw: line, reason: 'Dòng bị dính nhiều sản phẩm', guesses: [{ name, spec: it.spec || '', price: it.price }] }];
+}
+
+// ---------- HTML ----------
+function decodeEntities(s) {
+  return s
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+function stripTags(s) { return decodeEntities(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); }
+
+function htmlTables(html) {
+  const tables = [];
+  for (const t of html.matchAll(/<table[\s\S]*?<\/table>/gi)) {
+    const rows = [];
+    for (const tr of t[0].matchAll(/<tr[\s\S]*?<\/tr>/gi)) {
+      rows.push([...tr[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c => stripTags(c[1])));
+    }
+    tables.push(rows);
+  }
+  return tables;
+}
+
+function htmlToText(html) {
+  return decodeEntities(
+    html.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<\/(p|div|li|tr|h\d|br|td|th)>|<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  ).split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+
+// Ghép các mẩu chữ của một trang PDF (pdf.js getTextContent().items) thành dòng,
+// chèn khoảng trắng giữa các mẩu cách xa nhau
+function pdfItemsToText(items) {
+  const lines = [];
+  for (const it of items) {
+    const y = Math.round(it.transform[5]), x = it.transform[4];
+    let line = lines.find(l => Math.abs(l.y - y) <= 2);
+    if (!line) lines.push(line = { y, parts: [] });
+    line.parts.push({ x, str: it.str, w: it.width || 0 });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return lines.map(l => {
+    l.parts.sort((a, b) => a.x - b.x);
+    let out = '', end = null;
+    for (const p of l.parts) {
+      if (end !== null && p.x - end > 1) out += p.x - end > 15 ? '   ' : ' ';
+      out += p.str; end = p.x + p.w;
+    }
+    return out;
+  }).join('\n');
+}
+
+// ---------- Trang web ----------
+function findJsonLdProducts(html) {
+  const out = [];
+  const visit = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) return o.forEach(visit);
+    const type = [].concat(o['@type'] || []).join(',');
+    if (/Product/i.test(type) && o.offers) {
+      const offers = [].concat(o.offers);
+      for (const of of offers) {
+        const price = parsePrice(of.price ?? of.lowPrice ?? of.highPrice ?? (of.priceSpecification && of.priceSpecification.price));
+        if (price) { out.push({ name: String(o.name || '').trim(), price }); break; }
+      }
+    }
+    Object.values(o).forEach(v => typeof v === 'object' && visit(v));
+  };
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { visit(JSON.parse(m[1].trim())); } catch (_) { /* bỏ qua JSON hỏng */ }
+  }
+  return out;
+}
+
+function meta(html, key) {
+  const re1 = new RegExp(`<meta[^>]+(?:property|name|itemprop)=["']${key}["'][^>]*content=["']([^"']*)["']`, 'i');
+  const re2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name|itemprop)=["']${key}["']`, 'i');
+  const m = html.match(re1) || html.match(re2);
+  return m ? decodeEntities(m[1]).trim() : '';
+}
+
+function parseHtmlPage(html) {
+  const title = meta(html, 'og:title') || stripTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '')
+    || stripTags((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
+  // 1. Dữ liệu cấu trúc JSON-LD
+  const ld = findJsonLdProducts(html).map(p => Object.assign(splitSpec(p.name || title), { price: p.price }));
+  if (ld.length) return { title, items: ld };
+  // 2. Thẻ meta giá
+  const mp = parsePrice(meta(html, 'product:price:amount') || meta(html, 'og:price:amount') || meta(html, 'price'));
+  if (mp) return { title, items: [Object.assign(splitSpec(title), { price: mp })] };
+  // 3. itemprop="price"
+  const ip = html.match(/itemprop=["']price["'][^>]*?(?:content=["']([^"']+)["'])?[^>]*>([^<]*)/i);
+  if (ip) { const v = parsePrice(ip[1] || ip[2]); if (v) return { title, items: [Object.assign(splitSpec(title), { price: v })] }; }
+  // 4. Bảng giá trong trang
+  let items = [];
+  for (const rows of htmlTables(html)) items = items.concat(rowsToItems(rows));
+  if (items.length) return { title, items };
+  // 5. Giá có đơn vị đ/₫/VND đầu tiên trong trang
+  const text = htmlToText(html);
+  const m = text.match(/(\d{1,3}(?:[.,]\d{3})+)\s*(đ|₫|vnđ|vnd)/i);
+  if (m && title) return { title, items: [Object.assign(splitSpec(title), { price: parsePrice(m[0]) })] };
+  return { title, items: [] };
+}
+
+
+// ---------- Tìm kiếm ----------
+// Chuẩn hóa: viết thường, bỏ dấu, bỏ ngoặc/ký tự đặc biệt, bỏ khoảng trắng thừa; tách thành từng từ.
+function searchTokens(s) { return normalizeName(s).split(' ').filter(Boolean); }
+// Từ khóa q khớp từ t khi: trùng nguyên từ, hoặc t BẮT ĐẦU bằng q.
+// Với số: "5" khớp "5", "5mg" nhưng không khớp "50mg", "5.5mg" (phải hết số).
+function tokenMatch(q, t) {
+  if (t === q) return true;
+  if (!t.startsWith(q)) return false;
+  if (/\d$/.test(q)) return !/^[\d.]/.test(t.slice(q.length));
+  return true;
+}
+// Trả về null nếu không khớp, hoặc { pos } = vị trí từ đầu tiên khớp trong tên (0 = khớp ở đầu tên).
+// Mọi từ khóa phải khớp, mỗi từ khóa 1 từ riêng trong tên, theo đúng thứ tự gõ.
+function matchQuery(query, name) {
+  const qt = searchTokens(query), nt = searchTokens(name);
+  if (!qt.length || !nt.length) return null;
+  let j = 0, first = -1;
+  for (const q of qt) {
+    while (j < nt.length && !tokenMatch(q, nt[j])) j++;
+    if (j >= nt.length) return null;
+    if (first < 0) first = j;
+    j++;
+  }
+  return { pos: first };
+}
+function matchesQuery(query, name) { return !!matchQuery(query, name); }
+
+return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, searchTokens, splitSpec, segmentLine, cleanStoredItem, priceTokens, findPriceInText, rowsToItems, textToItems, htmlTables, htmlToText, pdfItemsToText, parseHtmlPage };
+});
+
+</script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/mammoth.browser.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script>
+// Đọc file ngay trong trình duyệt (không cần máy chủ): Excel/CSV, Word, PDF.
+// Cần các thư viện XLSX, mammoth, pdfjsLib đã được nạp.
+(function () {
+  const S = window.Shared;
+  function ready() { return !!(window.XLSX && window.mammoth && window.pdfjsLib); }
+
+  async function readFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const buf = await file.arrayBuffer();
+    if (['xlsx', 'xls', 'csv', 'ods'].includes(ext)) {
+      const wb = ext === 'csv'
+        ? XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/, ''), { type: 'string', raw: true })
+        : XLSX.read(new Uint8Array(buf), { type: 'array' });
+      let items = [];
+      for (const sn of wb.SheetNames) {
+        items = items.concat(S.rowsToItems(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' })));
+      }
+      return items;
+    }
+    if (ext === 'docx') {
+      const { value: html } = await mammoth.convertToHtml({ arrayBuffer: buf });
+      let items = [];
+      for (const rows of S.htmlTables(html)) items = items.concat(S.rowsToItems(rows));
+      return items.length ? items : S.textToItems(S.htmlToText(html));
+    }
+    if (ext === 'doc') {
+      const text = new TextDecoder('latin1').decode(buf).replace(/[^\x20-\x7E\xC0-\xFF\n\r\t]+/g, '\n');
+      const items = S.textToItems(text);
+      if (!items.length) throw new Error('File .doc cũ khó đọc, hãy lưu lại thành .docx rồi thử lại');
+      return items;
+    }
+    if (ext === 'pdf') {
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        text += S.pdfItemsToText((await page.getTextContent()).items) + '\n';
+      }
+      if (!text.trim()) throw new Error('PDF không có chữ (có thể là ảnh scan)');
+      return S.textToItems(text);
+    }
+    if (ext === 'txt') return S.textToItems(new TextDecoder().decode(buf));
+    if (ext === 'html' || ext === 'htm') return S.parseHtmlPage(new TextDecoder().decode(buf)).items;
+    throw new Error('Không hỗ trợ định dạng .' + ext);
+  }
+
+  window.Reader = { ready, readFile };
+})();
+
+</script>
+<script>
+/* So Sánh Giá — phần chạy trên trình duyệt. Dữ liệu lưu trong localStorage của máy. */
+(() => {
+  const { parsePrice, similarity } = window.Shared;
+  const KEY = 'so-sanh-gia:v1';
+  const MATCH_THRESHOLD = 0.62;
+  const $ = (s) => document.querySelector(s);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const STANDALONE = !!window.STANDALONE; // bản mở bằng link (không có máy chủ)
+  // Thông báo ngay trên trang (thay cho alert, vì alert bị chặn khi mở bằng link)
+  function notice(msg, where) {
+    const el = document.createElement('p');
+    el.className = 'notice'; el.setAttribute('role', 'status'); el.textContent = msg;
+    (where || $('#readAll').parentElement).insertAdjacentElement('afterend', el);
+    setTimeout(() => el.remove(), 6000);
+  }
+  // Hỏi lại bằng cách bấm 2 lần (thay cho confirm)
+  function confirmTwice(btn, question, fn) {
+    if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; fn(); return; }
+    btn.dataset.label = btn.textContent; btn.dataset.armed = '1'; btn.textContent = question;
+    setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 4000);
+  }
+  const money = (n) => (n == null ? '' : Math.round(n).toLocaleString('vi-VN'));
+
+  // ---------- Trạng thái ----------
+  // sources: { id, kind: 'file'|'link', label, supplier, status: 'cho'|'dang'|'xong'|'loi', error }
+  // items:   { id, sourceId, supplier, name, spec, price, group, groupManual }  — mỗi sản phẩm 1 dòng
+  let state = { sources: [], items: [] };
+  const files = new Map(); // id nguồn -> File (không lưu được vào localStorage)
+
+  function load() {
+    try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
+    for (const s of state.sources) {
+      if (s.status === 'dang') s.status = 'cho';
+      if (s.kind === 'file' && s.status !== 'xong') { s.status = 'loi'; s.error = 'Cần chọn lại file này (trình duyệt không giữ file sau khi tải lại trang)'; }
+    }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} }
+
+  const STATUS = { cho: 'Chờ đọc', dang: 'Đang đọc…', xong: 'Xong', loi: 'Lỗi' };
+
+  // ---------- Thêm nguồn ----------
+  function supplierFromFile(name) {
+    return name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function supplierFromUrl(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+  }
+  function addFiles(list) {
+    for (const f of list) {
+      // Chọn lại file cùng tên đang lỗi thì dùng lại mục cũ
+      const old = state.sources.find(s => s.kind === 'file' && s.label === f.name && s.status === 'loi' && !files.has(s.id));
+      if (old) { files.set(old.id, f); old.status = 'cho'; old.error = ''; continue; }
+      const id = uid();
+      files.set(id, f);
+      state.sources.push({ id, kind: 'file', label: f.name, supplier: supplierFromFile(f.name), status: 'cho', error: '' });
+    }
+    save(); renderSources();
+  }
+  function addLinks(text) {
+    let bad = 0;
+    for (const line of text.split(/\r?\n/)) {
+      for (let l of line.trim().split(/\s+/).filter(Boolean)) {
+        if (!/^https?:\/\//i.test(l)) l = 'https://' + l;
+        let u;
+        try { u = new URL(l); } catch { u = null; }
+        if (!u || !/(\.[a-z]{2,}|^\d{1,3}(\.\d{1,3}){3}|^localhost)$/i.test(u.hostname)) { bad++; continue; }
+        if (state.sources.some(s => s.kind === 'link' && s.label === l)) continue;
+        state.sources.push({ id: uid(), kind: 'link', label: l, supplier: supplierFromUrl(l), status: 'cho', error: '' });
+      }
+    }
+    save(); renderSources();
+    return bad;
+  }
+  function removeSource(id) {
+    state.sources = state.sources.filter(s => s.id !== id);
+    state.items = state.items.filter(i => i.sourceId !== id);
+    files.delete(id);
+    save(); renderAll();
+  }
+
+  // ---------- Đọc ----------
+  async function readSource(src) {
+    src.status = 'dang'; src.error = ''; src.needLogin = false; renderSources();
+    try {
+      let data;
+      if (src.kind === 'file') {
+        const f = files.get(src.id);
+        if (!f) throw new Error('Cần chọn lại file này');
+        if (!window.Reader || !Reader.ready()) throw new Error('Chưa tải xong bộ đọc file, hãy kiểm tra mạng rồi thử lại');
+        data = { items: await Reader.readFile(f) };
+      } else {
+        if (STANDALONE) throw new Error('Bản mở bằng link không đọc được giá từ trang web (kể cả trang cần đăng nhập). Cách làm: mở trang trên Safari, đăng nhập, bấm Chia sẻ → Tùy chọn → PDF → Lưu vào Tệp, rồi tải file PDF đó lên đây. Hoặc chạy app trên máy tính để đọc link tự động.');
+        const res = await fetch('/api/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: src.label }) });
+        data = await res.json().catch(() => ({ error: 'Máy chủ trả về dữ liệu lạ' }));
+        if (!res.ok || data.error) throw Object.assign(new Error(data.error || 'Lỗi ' + res.status), { needLogin: !!data.needLogin });
+      }
+      const recs = data.items || [];
+      if (!recs.length) throw new Error('Không tìm thấy dòng nào có tên thuốc và giá');
+      state.items = state.items.filter(i => i.sourceId !== src.id);
+      src.skipped = addRecords(recs, src.id, src.supplier);
+      src.status = 'xong';
+      src.count = state.items.filter(i => i.sourceId === src.id).length;
+    } catch (e) {
+      src.status = 'loi';
+      src.needLogin = !!e.needLogin;
+      src.error = e.message === 'Failed to fetch' ? 'Không kết nối được máy chủ — hãy chắc chắn đã chạy “npm start”' : e.message;
+    }
+    save(); renderSources();
+  }
+
+  // Lưu kết quả tách dòng: chỉ lưu dòng sạch (1 sản phẩm, 1 giá). Dòng không tách chắc chắn được thì bỏ qua.
+  // Trả về số dòng bị bỏ qua.
+  function addRecords(recs, sourceId, supplier) {
+    let skipped = 0;
+    for (const r of recs) {
+      if (r.review) skipped++;
+      else if (r.name && r.price > 0) state.items.push({ id: uid(), sourceId, supplier, name: r.name, spec: r.spec || '', price: r.price, group: '', groupManual: false });
+    }
+    return skipped;
+  }
+  // Làm sạch dữ liệu đã lưu từ bản cũ theo nguyên tắc tách dòng mới
+  function cleanOldData() {
+    const old = state.items; state.items = [];
+    for (const it of old) {
+      const recs = window.Shared.cleanStoredItem(it);
+      if (recs.length === 1 && !recs[0].review && recs[0].name === it.name && recs[0].spec === it.spec) { state.items.push(it); continue; }
+      const skipped = addRecords(recs, it.sourceId, it.supplier);
+      const src = state.sources.find(s => s.id === it.sourceId);
+      if (src && skipped) src.skipped = (src.skipped || 0) + skipped;
+    }
+    for (const s of state.sources) if (s.status === 'xong') s.count = state.items.filter(i => i.sourceId === s.id).length;
+  }
+
+  async function readAll() {
+    const todo = state.sources.filter(s => s.status === 'cho' || s.status === 'loi');
+    if (!todo.length) { flash($('#readAll'), state.sources.length ? 'Đã đọc hết rồi' : 'Chưa có file/link'); return; }
+    const btn = $('#readAll'); btn.disabled = true; btn.textContent = 'Đang đọc…';
+    // Đọc song song tối đa 3 mục; mục lỗi không làm dừng mục khác
+    const queue = todo.slice();
+    await Promise.all(Array.from({ length: Math.min(3, queue.length) }, async () => {
+      while (queue.length) await readSource(queue.shift());
+    }));
+    autoGroup(false);
+    btn.disabled = false; btn.textContent = 'Đọc tất cả';
+    save(); renderAll();
+  }
+
+  function flash(btn, msg) {
+    const old = btn.textContent; btn.textContent = msg;
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  }
+
+  // ---------- Ghép sản phẩm ----------
+  // all=false: chỉ ghép các dòng chưa có nhóm. all=true: ghép lại mọi dòng (trừ dòng đã sửa tay).
+  function autoGroup(all) {
+    if (all) state.items.forEach(i => { if (!i.groupManual) i.group = ''; });
+    const groups = new Map(); // tên nhóm -> Set nhà cung cấp
+    for (const i of state.items) if (i.group) {
+      if (!groups.has(i.group)) groups.set(i.group, new Set());
+      groups.get(i.group).add(i.supplier);
+    }
+    for (const i of state.items) {
+      if (i.group) continue;
+      let best = null, bestScore = 0;
+      for (const [g, sups] of groups) {
+        if (sups.has(i.supplier)) continue; // một nguồn không có 2 dòng cùng sản phẩm
+        const sc = similarity(i.name, g);
+        if (sc > bestScore) { bestScore = sc; best = g; }
+      }
+      i.group = best && bestScore >= MATCH_THRESHOLD ? best : i.name;
+      if (!groups.has(i.group)) groups.set(i.group, new Set());
+      groups.get(i.group).add(i.supplier);
+    }
+  }
+
+  // ---------- Hiển thị: nguồn ----------
+  // Nhãn màu theo loại file: PDF đỏ, Excel/CSV xanh lá, Word xanh dương, link tím
+  function kindBadge(s) {
+    if (s.kind !== 'file') return '<span class="src-kind ft-web">WEB</span>';
+    const ext = (String(s.label).split('.').pop() || '').toLowerCase();
+    const type = ext === 'pdf' ? 'pdf' : /^(xlsx?|csv|ods)$/.test(ext) ? 'xls' : /^docx?$/.test(ext) ? 'doc' : 'txt';
+    return `<span class="src-kind ft-${type}">${esc(ext.slice(0, 4).toUpperCase() || 'FILE')}</span>`;
+  }
+  function renderSources() {
+    const ul = $('#sources');
+    ul.innerHTML = state.sources.map(s => `
+      <li class="src" data-id="${s.id}">
+        <div class="src-name">${kindBadge(s)}
+          ${s.kind === 'link' ? `<a href="${esc(s.label)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}
+          ${s.status === 'xong' ? `<span>· ${s.count ?? ''} dòng${s.skipped ? ` · bỏ qua ${s.skipped} dòng không rõ` : ''}</span>` : ''}</div>
+        <input class="src-supplier" value="${esc(s.supplier)}" aria-label="Tên nhà cung cấp" placeholder="Tên nhà cung cấp">
+        <span class="status st-${s.status}">${STATUS[s.status]}</span>
+        <button class="icon-btn src-del" title="Xóa" aria-label="Xóa">✕</button>
+        ${s.status === 'loi' ? `<div class="src-err">⚠ ${esc(s.error)}
+          ${s.kind === 'file' && !files.has(s.id) ? '<button class="btn btn-outline src-repick">Chọn lại file</button>' : ''}
+          ${s.kind === 'link' && s.needLogin && !STANDALONE ? '<button class="btn btn-outline src-login">Đăng nhập trang này</button>' : ''}</div>` : ''}
+      </li>`).join('');
+  }
+
+  $('#sources').addEventListener('click', (e) => {
+    const li = e.target.closest('.src'); if (!li) return;
+    const src = state.sources.find(s => s.id === li.dataset.id);
+    if (e.target.closest('.src-del')) removeSource(src.id);
+    else if (e.target.closest('.src-repick')) $('#fileInput').click();
+    else if (e.target.closest('.src-login')) openLogin(src, e.target.closest('.src-login'));
+  });
+  // Mở cửa sổ trình duyệt trên máy tính để người dùng tự đăng nhập trang web (app không thấy mật khẩu)
+  async function openLogin(src, btn) {
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/login-open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: src.label }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) throw new Error(data.error || 'Lỗi ' + res.status);
+      src.status = 'cho'; src.error = ''; src.needLogin = false; save(); renderSources();
+      notice('Đã mở cửa sổ trình duyệt trên máy tính. Hãy đăng nhập trang đó, xem được giá rồi ĐÓNG cửa sổ, sau đó bấm “Đọc tất cả”.');
+    } catch (e) {
+      notice('Không mở được cửa sổ đăng nhập: ' + e.message);
+      btn.disabled = false;
+    }
+  }
+  $('#sources').addEventListener('change', (e) => {
+    if (!e.target.classList.contains('src-supplier')) return;
+    const src = state.sources.find(s => s.id === e.target.closest('.src').dataset.id);
+    const name = e.target.value.trim() || src.supplier;
+    state.items.forEach(i => { if (i.sourceId === src.id) i.supplier = name; });
+    src.supplier = name;
+    save(); renderResults();
+  });
+
+  // ---------- Tìm thuốc ----------
+  function queries() {
+    return [...new Set(searched.split(/[\n,;]+/).map(q => q.trim()).filter(Boolean))];
+  }
+  // Mỗi khối kết quả: { title, rows (đã sắp giá tăng dần) }
+  function buildResults() {
+    // Chỉ khớp nguyên từ hoặc đầu từ (xem Shared.matchQuery). Khớp ở đầu tên lên trước, rồi rẻ trước.
+    return queries().map(q => {
+      const rows = [];
+      for (const i of state.items) { const m = window.Shared.matchQuery(q, i.name); if (m) rows.push(Object.assign({ pos: m.pos }, i)); }
+      rows.sort((a, b) => (a.pos > 0) - (b.pos > 0) || a.pos - b.pos || a.price - b.price);
+      return { title: q, query: true, rows };
+    });
+  }
+  function priceCell(price, min, n) {
+    if (n > 1 && price === min) return `<td class="price cheap">${money(price)}<span class="tag">✓ rẻ nhất</span></td>`;
+    return `<td class="price">${money(price)}${n > 1 ? `<span class="diff">+${money(price - min)}</span>` : ''}</td>`;
+  }
+  function renderResults() {
+    const blocks = buildResults();
+    const box = $('#results');
+    if (!blocks.length) { box.innerHTML = ''; return; }
+    if (!state.items.length) { box.innerHTML = '<p class="muted">Chưa có dữ liệu để tìm. Thêm bảng giá ở phần 1.</p>'; return; }
+    box.innerHTML = blocks.map(b => {
+      // Giá rẻ nhất chỉ tính trên các kết quả đã khớp đúng
+      const cheapest = b.rows.reduce((m, r) => (!m || r.price < m.price ? r : m), null);
+      const min = cheapest ? cheapest.price : 0;
+      const head = b.query
+        ? `<div class="res-head"><h3 class="res-title">🔍 ${esc(b.title)}</h3>
+            <span class="res-count${b.rows.length ? '' : ' res-none'}">${b.rows.length ? b.rows.length + ' kết quả' : 'không tìm thấy'}</span>
+            ${b.rows.length > 1 ? `<span class="res-best">✓ Rẻ nhất <b>${money(min)}đ</b> tại ${esc(cheapest.supplier)}</span>` : ''}</div>`
+        : `<div class="res-head"><h3 class="res-title">${esc(b.title)}</h3><span class="res-count">gõ tên thuốc ở ô trên để lọc</span></div>`;
+      if (!b.rows.length) return head;
+      return head + `<div class="table-wrap"><table class="tbl result">
+        <thead><tr><th>Tên thuốc</th><th class="price">Giá (đ)</th><th>Nguồn</th></tr></thead>
+        <tbody>${b.rows.map(r => `<tr class="${!b.query && r.first ? 'grp' : ''}">
+          <td class="prod">${esc(r.name)}${r.spec ? `<span class="spec">${esc(r.spec)}</span>` : ''}</td>
+          ${b.query ? priceCell(r.price, min, b.rows.length) : priceCell(r.price, r.min, r.n)}
+          <td>${esc(r.supplier)}</td></tr>`).join('')}</tbody></table></div>`;
+    }).join('') + '<p class="legend"><span class="cheap-dot"></span> Giá rẻ nhất &nbsp;·&nbsp; <span class="diff">+5.000</span> đắt hơn nơi rẻ nhất</p>';
+  }
+  // Tìm khi bấm nút “Tìm” hoặc Enter; xóa trắng ô tìm thì ẩn kết quả
+  let searched = '';
+  function runSearch() { searched = $('#search').value; state.search = searched; save(); renderResults(); }
+  $('#searchBtn').onclick = () => { runSearch(); $('#search').blur(); };
+  $('#search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); $('#search').blur(); } });
+  $('#search').addEventListener('input', () => { if (!$('#search').value.trim()) runSearch(); });
+
+  function renderAll() { renderSources(); renderResults(); }
+
+  // ---------- Sự kiện nhập ----------
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileInput').click(); } });
+  $('#fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  // Không để trình duyệt mở file khi thả ra ngoài ô
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+
+  if ($('#addLinks')) $('#addLinks').onclick = () => {
+    const t = $('#linkInput');
+    if (!t.value.trim()) { t.focus(); return; }
+    const bad = addLinks(t.value);
+    t.value = '';
+    if (bad) notice('Có ' + bad + ' mục không phải link hợp lệ nên đã bỏ qua.', $('#addLinks'));
+    t.focus();
+  };
+  $('#readAll').onclick = readAll;
+
+  $('#clearAll').onclick = (e) => confirmTwice(e.currentTarget, 'Bấm lần nữa để xóa hết', () => {
+    state = { sources: [], items: [] }; files.clear(); save(); renderAll();
+  });
+
+  load();
+  state.items = state.items.filter(i => i.sourceId); // bỏ dữ liệu nhập tay của bản cũ
+  delete state.review; // mục "Cần kiểm tra" đã bỏ
+  // Bản mở bằng link (iPad) không có mục dán link: bỏ các link đã thêm trước đây
+  if (STANDALONE) {
+    const linkIds = new Set(state.sources.filter(s => s.kind === 'link').map(s => s.id));
+    state.sources = state.sources.filter(s => !linkIds.has(s.id));
+    state.items = state.items.filter(i => !linkIds.has(i.sourceId));
+  }
+  for (const s of state.sources) delete s.reviewCount;
+  cleanOldData();
+  $('#search').value = searched = (state.search || '').replace(/\n+/g, ', ');
+  save(); renderAll();
+})();
+
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
