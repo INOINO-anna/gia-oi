@@ -833,11 +833,12 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
 <script>
 /* Giá Ơi — cột Hình ảnh.
    - Ảnh của người dùng (chụp/chọn): thu nhỏ rồi lưu trong IndexedDB của máy, gắn với tên sản phẩm.
-   - Ảnh tự tìm: hỏi Wikipedia (tiếng Việt rồi tiếng Anh), chỉ nhận ảnh chụp (.jpg/.webp), bỏ hình vẽ công thức.
+   - Ảnh tự tìm: tìm ảnh chụp trên Wikimedia Commons (kho ảnh của Wikipedia), rồi ảnh đại diện trang Wikipedia
+     tiếng Việt, tiếng Anh. Chỉ nhận ảnh chụp (.jpg/.webp) có tên khớp món đang tìm, bỏ hình vẽ công thức.
    - Bấm ảnh nhỏ -> xem ảnh to. Bấm ô trống -> chụp/chọn ảnh. */
 (() => {
   const S = window.Shared;
-  const LS = 'gia-oi:anh:v1';
+  const LS = 'gia-oi:anh:v2'; // v1 ghi nhớ nhầm "không có ảnh" do lỗi lọc đường dẫn, nên bỏ
   const RETRY_NONE_MS = 7 * 24 * 3600 * 1000; // món không có ảnh: 7 ngày sau mới tìm lại
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const key = (name) => S.normalizeName(name);
@@ -845,6 +846,10 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
   // ---------- Lưu trữ ----------
   let meta = { auto: {}, hide: {} }; // auto: cụm tìm -> {thumb,big,page,title,lang} | {none:1,t}; hide: key -> 1
   try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(LS)) || {}); } catch (_) {}
+  try { // giữ lại các ảnh người dùng đã chọn ẩn ở bản cũ
+    const old = JSON.parse(localStorage.getItem('gia-oi:anh:v1'));
+    if (old) { Object.assign(meta.hide, old.hide || {}); localStorage.removeItem('gia-oi:anh:v1'); localStorage.setItem(LS, JSON.stringify(meta)); }
+  } catch (_) {}
   const saveMeta = () => { try { localStorage.setItem(LS, JSON.stringify(meta)); } catch (_) {} };
 
   const own = new Map(); // key -> object URL ảnh của người dùng
@@ -898,28 +903,49 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
     return S.normalizeName(t).replace(/\s/g, '').length >= 3 ? t : '';
   }
   const PHOTO = /\.(jpe?g|webp)$/i;
+  const bare = (u) => String(u || '').split(/[?#]/)[0]; // Wikimedia gắn thêm ?utm_source=... vào link ảnh
+  const bigOf = (orig, origW, thumb) => (origW <= 1200 ? orig : thumb.replace(/\/\d+px-/, '/1200px-'));
+  class Busy extends Error {} // bị giới hạn số lần hỏi (HTTP 429)
+  async function getJSON(url) {
+    const res = await fetch(url);
+    if (res.status === 429) throw new Busy('429');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+  const sorted = (data) => Object.values((data.query && data.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  async function askCommons(term) {
+    const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*' +
+      `&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(term + ' filetype:bitmap')}` +
+      '&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=320';
+    for (const p of sorted(await getJSON(url))) {
+      const ii = p.imageinfo && p.imageinfo[0];
+      if (!ii || !ii.thumburl || !/^image\/(jpeg|webp)$/.test(ii.mime)) continue;
+      const title = p.title.replace(/^[^:]+:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
+      if (DRAWING.test(title) || !S.matchQuery(term, title)) continue; // tên ảnh phải có đúng tên món
+      return { thumb: ii.thumburl, big: bigOf(ii.url, ii.width, ii.thumburl), title, from: 'Wikimedia Commons',
+        page: ii.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` };
+    }
+    return null;
+  }
   const DRAWING = /(skeletal|structure|structural|formula|3d|ball|spacefill|space-filling|molecule|chemical|svg)/i;
   async function askWiki(lang, term) {
     const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1` +
       `&generator=search&gsrnamespace=0&gsrlimit=5&gsrsearch=${encodeURIComponent(term)}` +
       `&prop=pageimages&piprop=thumbnail|original|name&pithumbsize=320`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const pages = Object.values((data.query && data.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-    for (const p of pages) {
+    for (const p of sorted(await getJSON(url))) {
       if (!p.thumbnail || !p.original) continue;
       if (!S.matchQuery(term, p.title)) continue; // tên trang phải đúng là món đang tìm
       const file = p.pageimage || p.original.source;
-      if (!PHOTO.test(p.original.source) || DRAWING.test(file)) continue;
-      const big = p.original.width <= 1200 ? p.original.source : p.thumbnail.source.replace(/\/\d+px-/, '/1200px-');
-      return { thumb: p.thumbnail.source, big, title: p.title, lang,
+      if (!PHOTO.test(bare(p.original.source)) || DRAWING.test(file)) continue;
+      return { thumb: p.thumbnail.source, big: bigOf(p.original.source, p.original.width, p.thumbnail.source),
+        title: p.title, from: 'Wikipedia',
         page: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` };
     }
     return null;
   }
   const pending = new Map(); // cụm tìm -> Promise
-  const failed = new Set();  // lỗi mạng trong lần mở này: không hỏi lại, không ghi nhớ
+  const failed = new Map();  // cụm tìm -> lúc lỗi mạng: 1 phút sau mới hỏi lại, không ghi nhớ "không có ảnh"
+  let pauseUntil = 0;        // bị Wikipedia báo hỏi quá nhiều: nghỉ 1 phút
   const queue = []; let running = 0;
   function lookup(term) {
     if (pending.has(term)) return pending.get(term);
@@ -928,22 +954,37 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
     return p;
   }
   function pump() {
-    while (running < 2 && queue.length) {
+    while (running < 1 && queue.length) {
       const { term, resolve } = queue.shift(); running++;
       (async () => {
         try {
-          const hit = (await askWiki('vi', term)) || (await askWiki('en', term));
+          if (Date.now() < pauseUntil) throw new Busy('pause');
+          const hit = (await askCommons(term)) || (await askWiki('vi', term)) || (await askWiki('en', term));
           meta.auto[term] = hit || { none: 1, t: Date.now() }; saveMeta();
-        } catch (_) { failed.add(term); }
-      })().finally(() => { running--; pending.delete(term); resolve(); pump(); });
+        } catch (e) {
+          failed.set(term, Date.now());
+          if (e instanceof Busy && e.message === '429') pauseUntil = Date.now() + 60000;
+          if (e instanceof Busy) retryLater();
+        }
+      })().finally(() => setTimeout(() => { running--; pending.delete(term); resolve(); pump(); }, 250));
     }
+  }
+  // Hết thời gian nghỉ thì tự tìm lại cho các ô đang hiện trên màn hình
+  let retryTimer = null;
+  function retryLater() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      for (const [t, at] of failed) if (at <= pauseUntil) failed.delete(t);
+      if (lastRoot && lastRoot.isConnected) hydrate(lastRoot);
+    }, Math.max(1000, pauseUntil - Date.now() + 500));
   }
   function autoFor(name) {
     const t = termOf(name); if (!t) return { state: 'none' };
     const a = meta.auto[t];
     if (a && !a.none) return { state: 'img', ...a };
     if (a && a.none && Date.now() - a.t < RETRY_NONE_MS) return { state: 'none' };
-    if (failed.has(t) || !navigator.onLine) return { state: 'none' };
+    if ((failed.has(t) && Date.now() - failed.get(t) < 60000) || !navigator.onLine) return { state: 'none' };
     return { state: 'wait', term: t };
   }
 
@@ -957,7 +998,7 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
     if (own.has(k)) return { kind: 'own', src: own.get(k), big: own.get(k) };
     if (meta.hide[k]) return { kind: 'empty' };
     const a = autoFor(name);
-    if (a.state === 'img') return { kind: 'auto', src: a.thumb, big: a.big, page: a.page, title: a.title };
+    if (a.state === 'img') return { kind: 'auto', src: a.thumb, big: a.big, page: a.page, title: a.title, from: a.from || 'Wikipedia' };
     if (a.state === 'wait') return { kind: 'wait', term: a.term };
     return { kind: 'empty' };
   }
@@ -1041,7 +1082,7 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
     $l('.lb-img').src = v.big; $l('.lb-img').alt = name;
     $l('.lb-name').textContent = name;
     $l('.lb-src').innerHTML = v.kind === 'own' ? 'Ảnh của bạn (lưu trên máy này)'
-      : `Ảnh tự tìm trên <a href="${esc(v.page)}" target="_blank" rel="noopener">Wikipedia · ${esc(v.title)}</a> — có thể không đúng hộp/loại bạn mua`;
+      : `Ảnh tự tìm trên <a href="${esc(v.page)}" target="_blank" rel="noopener">${esc(v.from)} · ${esc(v.title)}</a> — có thể không đúng hộp/loại bạn mua`;
     $l('.lb-pick').textContent = v.kind === 'own' ? '📷 Đổi ảnh' : '📷 Dùng ảnh của tôi';
     $l('.lb-del').textContent = v.kind === 'own' ? 'Xóa ảnh' : 'Ẩn ảnh này';
     say('');
