@@ -1,5 +1,5 @@
 // Lưu sẵn app để mở được khi mất mạng. Tự tạo bởi build-web.js
-const CACHE = 'gia-oi-c31b3d96edd0';
+const CACHE = 'gia-oi-ce7784e60efb';
 const FILES = ["./","logo-64.png","logo-128.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","icons/apple-touch-icon.png","lib/xlsx.full.min.js","lib/mammoth.browser.min.js","lib/pdf.min.js","lib/pdf.worker.min.js","manifest.webmanifest"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

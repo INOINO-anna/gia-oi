@@ -156,9 +156,8 @@ textarea:focus, input:focus { outline: 3px solid var(--light); }
 @media (max-width: 600px) {
 }
 .result { table-layout: fixed; }
-.result th:nth-child(1) { width: 36%; }
-.result th:nth-child(2) { width: 84px; }
-.result th:nth-child(3) { width: 22%; }
+.result th:nth-child(1) { width: 48%; }
+.result th:nth-child(2) { width: 22%; }
 .result td { overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 
 /* Ô tìm có biểu tượng kính lúp */
@@ -271,64 +270,6 @@ h2 { font-size: 23px; font-weight: 800; color: #1E3A8A; }
   .top h1 { font-size: 30px; }
   .top .logo { width: 64px; height: 64px; }
   .card { padding: 18px 16px; border-radius: 18px; }
-}
-
-/* ===== Cột Hình ảnh ===== */
-.result th.pic-col { text-align: center; white-space: normal; line-height: 1.2; }
-.result td.pic { text-align: center; padding: 6px 4px; }
-.pic-btn {
-  width: 60px; height: 60px; border-radius: 12px; padding: 0; cursor: pointer; overflow: hidden;
-  display: inline-grid; place-items: center; vertical-align: middle;
-  background: #fff; border: 1px solid #E2E8F0; box-shadow: 0 2px 6px rgba(15,23,42,.08);
-  transition: transform .15s, box-shadow .15s;
-}
-.pic-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pic-btn:hover { transform: scale(1.06); box-shadow: 0 6px 14px rgba(30,64,175,.20); }
-.pic-btn[data-kind="empty"] { background: var(--xlight); border: 1.5px dashed #93B4F5; color: var(--mid); box-shadow: none; }
-.pic-btn[data-kind="empty"] svg { width: 26px; height: 26px; }
-.pic-btn[data-kind="wait"] {
-  background: linear-gradient(90deg, #EEF2F7 25%, #F8FAFC 50%, #EEF2F7 75%); background-size: 200% 100%;
-  animation: pic-wait 1.2s linear infinite; cursor: progress;
-}
-@keyframes pic-wait { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-
-/* Xem ảnh to */
-html.lb-open { overflow: hidden; }
-.lb {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(15,23,42,.78); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-  animation: lb-in .15s ease-out;
-}
-.lb[hidden] { display: none; }
-@keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
-.lb-box {
-  position: relative; background: #fff; border-radius: 20px; padding: 14px; width: min(560px, 100%);
-  max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 50px rgba(0,0,0,.35);
-}
-.lb-img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 14px; background: #F1F5F9; }
-.lb-x {
-  position: absolute; top: 22px; right: 22px; width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
-  background: rgba(15,23,42,.65); color: #fff; font-size: 20px; z-index: 1;
-}
-.lb-cap { margin: 12px 4px 4px; }
-.lb-name { display: block; font-size: 18px; color: #1E3A8A; }
-.lb-src { color: var(--muted); font-size: 13px; }
-.lb-src a { color: var(--mid); }
-.lb-acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-.lb-msg { color: var(--red); font-size: 14px; margin: 6px 4px 0; }
-.lb-msg:empty { display: none; }
-
-@media (max-width: 600px) {
-  .result { font-size: 14px; }
-  .result th, .result td { padding-left: 6px; padding-right: 6px; }
-  .result th:nth-child(1) { width: 35%; }
-  .result th:nth-child(2) { width: 56px; font-size: 12px; }
-  .result th:nth-child(3) { width: 28%; }
-  .result td.prod { font-size: 14px; }
-  .result tbody tr td.cheap { font-size: 15px; }
-  .pic-btn { width: 44px; height: 44px; border-radius: 10px; }
-  .cheap .tag { font-size: 10px; padding: 1px 8px 1px 6px; white-space: nowrap; }
-  .result td.pic { padding: 6px 2px; }
 }
 
 </style>
@@ -831,288 +772,6 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
 
 </script>
 <script>
-/* Giá Ơi — cột Hình ảnh.
-   - Ảnh của người dùng (chụp/chọn): thu nhỏ rồi lưu trong IndexedDB của máy, gắn với tên sản phẩm.
-   - Ảnh tự tìm: tìm ảnh chụp trên Wikimedia Commons (kho ảnh của Wikipedia), rồi ảnh đại diện trang Wikipedia
-     tiếng Việt, tiếng Anh. Chỉ nhận ảnh chụp (.jpg/.webp) có tên khớp món đang tìm, bỏ hình vẽ công thức.
-   - Bấm ảnh nhỏ -> xem ảnh to. Bấm ô trống -> chụp/chọn ảnh. */
-(() => {
-  const S = window.Shared;
-  const LS = 'gia-oi:anh:v2'; // v1 ghi nhớ nhầm "không có ảnh" do lỗi lọc đường dẫn, nên bỏ
-  const RETRY_NONE_MS = 7 * 24 * 3600 * 1000; // món không có ảnh: 7 ngày sau mới tìm lại
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const key = (name) => S.normalizeName(name);
-
-  // ---------- Lưu trữ ----------
-  let meta = { auto: {}, hide: {} }; // auto: cụm tìm -> {thumb,big,page,title,lang} | {none:1,t}; hide: key -> 1
-  try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(LS)) || {}); } catch (_) {}
-  try { // giữ lại các ảnh người dùng đã chọn ẩn ở bản cũ
-    const old = JSON.parse(localStorage.getItem('gia-oi:anh:v1'));
-    if (old) { Object.assign(meta.hide, old.hide || {}); localStorage.removeItem('gia-oi:anh:v1'); localStorage.setItem(LS, JSON.stringify(meta)); }
-  } catch (_) {}
-  const saveMeta = () => { try { localStorage.setItem(LS, JSON.stringify(meta)); } catch (_) {} };
-
-  const own = new Map(); // key -> object URL ảnh của người dùng
-  let db = null;
-  const dbReady = new Promise((resolve) => {
-    if (!window.indexedDB) return resolve();
-    let req;
-    try { req = indexedDB.open('gia-oi-anh', 1); } catch (_) { return resolve(); }
-    req.onupgradeneeded = () => req.result.createObjectStore('own');
-    req.onerror = () => resolve();
-    req.onsuccess = () => {
-      db = req.result;
-      const tx = db.transaction('own', 'readonly'); const store = tx.objectStore('own');
-      const cur = store.openCursor();
-      cur.onsuccess = () => {
-        const c = cur.result;
-        if (c) { own.set(c.key, URL.createObjectURL(c.value)); c.continue(); } else resolve();
-      };
-      cur.onerror = () => resolve();
-    };
-  });
-  function idb(mode, fn) {
-    return new Promise((resolve, reject) => {
-      if (!db) return reject(new Error('Máy này không lưu được ảnh'));
-      const tx = db.transaction('own', mode); fn(tx.objectStore('own'));
-      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error || new Error('Không lưu được ảnh'));
-    });
-  }
-  async function setOwn(k, blob) {
-    await idb('readwrite', (s) => s.put(blob, k));
-    if (own.has(k)) URL.revokeObjectURL(own.get(k));
-    own.set(k, URL.createObjectURL(blob));
-  }
-  async function delOwn(k) {
-    await idb('readwrite', (s) => s.delete(k));
-    if (own.has(k)) URL.revokeObjectURL(own.get(k));
-    own.delete(k);
-  }
-
-  // ---------- Tự tìm ảnh ----------
-  // "Paracetamol 500mg" -> "Paracetamol"; thuốc phối hợp (có "+") thì không tự tìm, dễ ra ảnh sai
-  function termOf(name) {
-    if (/\+/.test(name)) return '';
-    const words = [];
-    for (const w of String(name).replace(/[()[\],;:]/g, ' ').split(/\s+/).filter(Boolean)) {
-      if (/\d/.test(w)) break;
-      words.push(w);
-      if (words.length === 3) break;
-    }
-    const t = words.join(' ');
-    return S.normalizeName(t).replace(/\s/g, '').length >= 3 ? t : '';
-  }
-  const PHOTO = /\.(jpe?g|webp)$/i;
-  const bare = (u) => String(u || '').split(/[?#]/)[0]; // Wikimedia gắn thêm ?utm_source=... vào link ảnh
-  const bigOf = (orig, origW, thumb) => (origW <= 1200 ? orig : thumb.replace(/\/\d+px-/, '/1200px-'));
-  class Busy extends Error {} // bị giới hạn số lần hỏi (HTTP 429)
-  async function getJSON(url) {
-    const res = await fetch(url);
-    if (res.status === 429) throw new Busy('429');
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json();
-  }
-  const sorted = (data) => Object.values((data.query && data.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-  async function askCommons(term) {
-    const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*' +
-      `&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(term + ' filetype:bitmap')}` +
-      '&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=320';
-    for (const p of sorted(await getJSON(url))) {
-      const ii = p.imageinfo && p.imageinfo[0];
-      if (!ii || !ii.thumburl || !/^image\/(jpeg|webp)$/.test(ii.mime)) continue;
-      const title = p.title.replace(/^[^:]+:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
-      if (DRAWING.test(title) || !S.matchQuery(term, title)) continue; // tên ảnh phải có đúng tên món
-      return { thumb: ii.thumburl, big: bigOf(ii.url, ii.width, ii.thumburl), title, from: 'Wikimedia Commons',
-        page: ii.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` };
-    }
-    return null;
-  }
-  const DRAWING = /(skeletal|structure|structural|formula|3d|ball|spacefill|space-filling|molecule|chemical|svg)/i;
-  async function askWiki(lang, term) {
-    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1` +
-      `&generator=search&gsrnamespace=0&gsrlimit=5&gsrsearch=${encodeURIComponent(term)}` +
-      `&prop=pageimages&piprop=thumbnail|original|name&pithumbsize=320`;
-    for (const p of sorted(await getJSON(url))) {
-      if (!p.thumbnail || !p.original) continue;
-      if (!S.matchQuery(term, p.title)) continue; // tên trang phải đúng là món đang tìm
-      const file = p.pageimage || p.original.source;
-      if (!PHOTO.test(bare(p.original.source)) || DRAWING.test(file)) continue;
-      return { thumb: p.thumbnail.source, big: bigOf(p.original.source, p.original.width, p.thumbnail.source),
-        title: p.title, from: 'Wikipedia',
-        page: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` };
-    }
-    return null;
-  }
-  const pending = new Map(); // cụm tìm -> Promise
-  const failed = new Map();  // cụm tìm -> lúc lỗi mạng: 1 phút sau mới hỏi lại, không ghi nhớ "không có ảnh"
-  let pauseUntil = 0;        // bị Wikipedia báo hỏi quá nhiều: nghỉ 1 phút
-  const queue = []; let running = 0;
-  function lookup(term) {
-    if (pending.has(term)) return pending.get(term);
-    const p = new Promise((resolve) => { queue.push({ term, resolve }); pump(); });
-    pending.set(term, p);
-    return p;
-  }
-  function pump() {
-    while (running < 1 && queue.length) {
-      const { term, resolve } = queue.shift(); running++;
-      (async () => {
-        try {
-          if (Date.now() < pauseUntil) throw new Busy('pause');
-          const hit = (await askCommons(term)) || (await askWiki('vi', term)) || (await askWiki('en', term));
-          meta.auto[term] = hit || { none: 1, t: Date.now() }; saveMeta();
-        } catch (e) {
-          failed.set(term, Date.now());
-          if (e instanceof Busy && e.message === '429') pauseUntil = Date.now() + 60000;
-          if (e instanceof Busy) retryLater();
-        }
-      })().finally(() => setTimeout(() => { running--; pending.delete(term); resolve(); pump(); }, 250));
-    }
-  }
-  // Hết thời gian nghỉ thì tự tìm lại cho các ô đang hiện trên màn hình
-  let retryTimer = null;
-  function retryLater() {
-    if (retryTimer) return;
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
-      for (const [t, at] of failed) if (at <= pauseUntil) failed.delete(t);
-      if (lastRoot && lastRoot.isConnected) hydrate(lastRoot);
-    }, Math.max(1000, pauseUntil - Date.now() + 500));
-  }
-  function autoFor(name) {
-    const t = termOf(name); if (!t) return { state: 'none' };
-    const a = meta.auto[t];
-    if (a && !a.none) return { state: 'img', ...a };
-    if (a && a.none && Date.now() - a.t < RETRY_NONE_MS) return { state: 'none' };
-    if ((failed.has(t) && Date.now() - failed.get(t) < 60000) || !navigator.onLine) return { state: 'none' };
-    return { state: 'wait', term: t };
-  }
-
-  // ---------- Ô ảnh trong bảng ----------
-  const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-  function cell(name) {
-    return `<td class="pic"><button type="button" class="pic-btn" data-name="${esc(name)}" aria-label="Ảnh ${esc(name)}"></button></td>`;
-  }
-  function view(name) {
-    const k = key(name);
-    if (own.has(k)) return { kind: 'own', src: own.get(k), big: own.get(k) };
-    if (meta.hide[k]) return { kind: 'empty' };
-    const a = autoFor(name);
-    if (a.state === 'img') return { kind: 'auto', src: a.thumb, big: a.big, page: a.page, title: a.title, from: a.from || 'Wikipedia' };
-    if (a.state === 'wait') return { kind: 'wait', term: a.term };
-    return { kind: 'empty' };
-  }
-  function paint(btn) {
-    const v = view(btn.dataset.name);
-    btn.dataset.kind = v.kind;
-    if (v.kind === 'own' || v.kind === 'auto') {
-      btn.innerHTML = `<img src="${esc(v.src)}" alt="" loading="lazy" decoding="async">`;
-      btn.title = 'Bấm để xem ảnh to';
-      btn.querySelector('img').onerror = () => { btn.dataset.kind = 'empty'; btn.innerHTML = CAM; };
-    } else if (v.kind === 'wait') {
-      btn.innerHTML = ''; btn.title = 'Đang tìm ảnh…';
-    } else {
-      btn.innerHTML = CAM; btn.title = 'Bấm để chụp hoặc chọn ảnh';
-    }
-    return v;
-  }
-  let lastRoot = null;
-  async function hydrate(root) {
-    lastRoot = root;
-    await dbReady;
-    for (const btn of root.querySelectorAll('.pic-btn')) {
-      const v = paint(btn);
-      if (v.kind === 'wait') lookup(v.term).then(() => { if (btn.isConnected) paint(btn); });
-    }
-  }
-  const repaint = (name) => {
-    if (!lastRoot) return;
-    const k = key(name);
-    for (const btn of lastRoot.querySelectorAll('.pic-btn')) if (key(btn.dataset.name) === k) paint(btn);
-  };
-
-  // ---------- Chụp / chọn ảnh ----------
-  const picker = document.createElement('input');
-  picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true;
-  document.body.appendChild(picker);
-  let pickFor = null;
-  function pick(name) { pickFor = name; picker.value = ''; picker.click(); }
-  async function shrink(file, max = 1200) {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = new Image(); img.src = url; await img.decode();
-      const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Không xử lý được ảnh'))), 'image/jpeg', 0.85));
-    } finally { URL.revokeObjectURL(url); }
-  }
-  picker.addEventListener('change', async () => {
-    const f = picker.files && picker.files[0]; const name = pickFor;
-    if (!f || !name) return;
-    try {
-      await setOwn(key(name), await shrink(f));
-      delete meta.hide[key(name)]; saveMeta();
-      repaint(name);
-      if (!lb.hidden) openBox(name);
-    } catch (e) {
-      say('Không lưu được ảnh: ' + e.message);
-    }
-  });
-
-  // ---------- Xem ảnh to ----------
-  const lb = document.createElement('div');
-  lb.className = 'lb'; lb.hidden = true;
-  lb.innerHTML = `<div class="lb-box" role="dialog" aria-modal="true" aria-label="Xem ảnh">
-      <button type="button" class="lb-x" aria-label="Đóng">✕</button>
-      <img class="lb-img" alt="">
-      <div class="lb-cap"><b class="lb-name"></b><small class="lb-src"></small></div>
-      <div class="lb-acts"><button type="button" class="btn btn-primary lb-pick"></button><button type="button" class="btn btn-ghost danger-text lb-del"></button></div>
-      <p class="lb-msg" role="status"></p>
-    </div>`;
-  document.body.appendChild(lb);
-  const $l = (s) => lb.querySelector(s);
-  let boxName = null;
-  function say(msg) { $l('.lb-msg').textContent = msg; }
-  function openBox(name) {
-    const v = view(name);
-    if (v.kind !== 'own' && v.kind !== 'auto') { closeBox(); return; }
-    boxName = name;
-    $l('.lb-img').src = v.big; $l('.lb-img').alt = name;
-    $l('.lb-name').textContent = name;
-    $l('.lb-src').innerHTML = v.kind === 'own' ? 'Ảnh của bạn (lưu trên máy này)'
-      : `Ảnh tự tìm trên <a href="${esc(v.page)}" target="_blank" rel="noopener">${esc(v.from)} · ${esc(v.title)}</a> — có thể không đúng hộp/loại bạn mua`;
-    $l('.lb-pick').textContent = v.kind === 'own' ? '📷 Đổi ảnh' : '📷 Dùng ảnh của tôi';
-    $l('.lb-del').textContent = v.kind === 'own' ? 'Xóa ảnh' : 'Ẩn ảnh này';
-    say('');
-    if (lb.hidden) { lb.hidden = false; document.documentElement.classList.add('lb-open'); $l('.lb-x').focus(); }
-  }
-  function closeBox() { lb.hidden = true; boxName = null; $l('.lb-img').removeAttribute('src'); document.documentElement.classList.remove('lb-open'); }
-  lb.addEventListener('click', (e) => { if (e.target === lb || e.target.closest('.lb-x')) closeBox(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lb.hidden) closeBox(); });
-  $l('.lb-pick').onclick = () => pick(boxName);
-  $l('.lb-del').onclick = async () => {
-    const name = boxName, k = key(name);
-    try {
-      if (own.has(k)) await delOwn(k); else { meta.hide[k] = 1; saveMeta(); }
-      repaint(name);
-      openBox(name); // còn ảnh tự tìm thì hiện ảnh đó, không thì đóng
-    } catch (e) { say(e.message); }
-  };
-
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.pic-btn'); if (!btn) return;
-    const k = btn.dataset.kind;
-    if (k === 'own' || k === 'auto') openBox(btn.dataset.name);
-    else if (k === 'empty') pick(btn.dataset.name);
-  });
-
-  window.Anh = { cell, hydrate, _termOf: termOf, _meta: () => meta };
-})();
-
-</script>
-<script>
 /* So Sánh Giá — phần chạy trên trình duyệt. Dữ liệu lưu trong localStorage của máy. */
 (() => {
   const { parsePrice, similarity } = window.Shared;
@@ -1377,14 +1036,12 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
         : `<div class="res-head"><h3 class="res-title">${esc(b.title)}</h3><span class="res-count">gõ tên thuốc ở ô trên để lọc</span></div>`;
       if (!b.rows.length) return head;
       return head + `<div class="table-wrap"><table class="tbl result">
-        <thead><tr><th>Tên thuốc</th><th class="pic-col">Hình ảnh</th><th class="price">Giá (đ)</th><th>Nguồn</th></tr></thead>
+        <thead><tr><th>Tên thuốc</th><th class="price">Giá (đ)</th><th>Nguồn</th></tr></thead>
         <tbody>${b.rows.map(r => `<tr class="${!b.query && r.first ? 'grp' : ''}">
           <td class="prod">${esc(r.name)}${r.spec ? `<span class="spec">${esc(r.spec)}</span>` : ''}</td>
-          ${window.Anh ? window.Anh.cell(r.name) : '<td></td>'}
           ${b.query ? priceCell(r.price, min, b.rows.length) : priceCell(r.price, r.min, r.n)}
           <td>${esc(r.supplier)}</td></tr>`).join('')}</tbody></table></div>`;
-    }).join('') + '<p class="legend"><span class="cheap-dot"></span> Giá rẻ nhất &nbsp;·&nbsp; <span class="diff">+5.000</span> đắt hơn nơi rẻ nhất &nbsp;·&nbsp; bấm ảnh để xem to, bấm ô 📷 để chụp hoặc chọn ảnh</p>';
-    if (window.Anh) window.Anh.hydrate(box);
+    }).join('') + '<p class="legend"><span class="cheap-dot"></span> Giá rẻ nhất &nbsp;·&nbsp; <span class="diff">+5.000</span> đắt hơn nơi rẻ nhất</p>';
   }
   // Tìm khi bấm nút “Tìm” hoặc Enter; xóa trắng ô tìm thì ẩn kết quả
   let searched = '';
@@ -1431,6 +1088,8 @@ return { parsePrice, normalizeName, similarity, matchesQuery, matchQuery, search
   }
   for (const s of state.sources) delete s.reviewCount;
   cleanOldData();
+  // Mục Hình ảnh đã bỏ: dọn ảnh và ghi nhớ còn lưu trên máy từ bản trước
+  try { localStorage.removeItem('gia-oi:anh:v2'); localStorage.removeItem('gia-oi:anh:v1'); if (window.indexedDB) indexedDB.deleteDatabase('gia-oi-anh'); } catch (_) {}
   $('#search').value = searched = (state.search || '').replace(/\n+/g, ', ');
   save(); renderAll();
 })();
